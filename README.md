@@ -1,5 +1,7 @@
 # Daily Magnet
 
+**Play it:** https://mitchsaid.github.io/dailymagnet/
+
 A web toy: a tabloid front-page magnet frame on a fridge door. Drag word magnets onto the front page to write your own outrageous Mzansi tabloid headlines.
 
 ![Daily Magnet](docs/screenshot.png)
