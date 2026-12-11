@@ -25,6 +25,9 @@ python3 -m http.server 8000
 
 GitHub Pages works too: deploy from the branch root.
 
+## Releasing changes
+GitHub Pages lets browsers cache files for 10 minutes. When you change the CSS or JS, bump the `?v=` number on their links in `index.html` so browsers fetch matching files.
+
 ## Files
 - `index.html`: the page
 - `css/style.css`: styles
