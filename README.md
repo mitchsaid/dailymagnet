@@ -11,6 +11,7 @@ A web toy: a tabloid front-page magnet frame on a fridge door. Drag word magnets
 - **Daily word pack**: about 47 words each day from a bank of about 250 (SA slang, kasi life, tokoloshes, mamazala). **New words** deals a fresh pack.
 - **Make headline** writes a random tabloid headline and sub-headline for you.
 - **Page colour toggle**: a black front page (the default) or a white one. On the black page, the white and black magnets swap colours.
+- **Lines toggle**: show or hide the guide lines on the page. Words still snap to them either way.
 - **Photo magnet**: drag it onto the page, or take it off with its ×. Tap it, or drop a picture on it, to add a photo. It gets a newsprint halftone effect.
 - **Save page** downloads the front page as a PNG. **Share link** encodes the page in the URL (photos aren't included).
 - Your page is remembered in the browser. Double-tap a word or the photo to send it back to the fridge.

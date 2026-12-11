@@ -14,10 +14,10 @@
       zones: [{ x: 36, y: 58, w: 428, h: 636 }, { x: 980, y: 58, w: 384, h: 572 }],
     },
     port: {
-      w: 620, h: 1760,
-      frame: { x: 90, y: 58 },
-      toolbar: { x: 0, y: 724, w: 620 },
-      zones: [{ x: 22, y: 836, w: 540, h: 900 }],
+      w: 540, h: 1800,
+      frame: { x: 50, y: 58 },
+      toolbar: { x: 0, y: 724, w: 540 },
+      zones: [{ x: 14, y: 836, w: 470, h: 940 }],
     },
   };
   const BORDER = 10;
@@ -28,17 +28,17 @@
   };
   const PHOTO = { w: 174, h: 126 }; // picture area inside the photo magnet's 3px border
   const STORE_KEY = "dailymagnet:v1";
-  const STATE_VERSION = 2;
+  const STATE_VERSION = 3; // bump when word sizes or page lines move, to re-seat saved pages
 
   /* ---------- Elements ---------- */
   const $ = (s) => document.querySelector(s);
   const viewport = $("#viewport"), stage = $("#stage"), frame = $("#frame");
   const toolbar = $("#toolbar"), toast = $("#toast");
   const photoInput = $("#photoInput");
-  const soundToggle = $("#soundToggle");
+  const soundToggle = $("#soundToggle"), linesToggle = $("#linesToggle");
 
   /* ---------- State ---------- */
-  let state = { v: STATE_VERSION, page: "black", sound: true, day: "", layout: "", tiles: [], photo: null, nextId: 1 };
+  let state = { v: STATE_VERSION, page: "black", lines: true, sound: true, day: "", layout: "", tiles: [], photo: null, nextId: 1 };
   let layoutKey = "land";
   let L = LAYOUTS.land;
   let scale = 1;
@@ -250,6 +250,39 @@
     tile.x = Math.round(tile.x);
     tile.y = Math.round(tile.y);
   }
+  /* After word sizes change, put saved page words back on their lines, keeping each row's order. */
+  function reseatPage() {
+    const rows = new Map();
+    for (const t of state.tiles.filter((t) => t.f && isWord(t))) {
+      const { w, h } = sizeOf(t);
+      const zName = zoneAt(t.x + w / 2, t.y + h / 2, t.s);
+      if (!zName) {
+        t.x = clamp(t.x, 0, INNER.w - w);
+        t.y = clamp(t.y, 0, INNER.h - h);
+        continue;
+      }
+      const z = FRAME_ZONES[zName];
+      const line = z.rules.reduce((a, b) => (Math.abs(b - (t.y + h)) < Math.abs(a - (t.y + h)) ? b : a));
+      const key = zName + line;
+      if (!rows.has(key)) rows.set(key, { z, line, items: [] });
+      rows.get(key).items.push({ t, w, h });
+    }
+    for (const { z, line, items } of rows.values()) {
+      items.sort((a, b) => a.t.x - b.t.x);
+      let cursor = z.x;
+      for (const it of items) {
+        it.t.x = Math.max(it.t.x, cursor);
+        it.t.y = line - it.h - 1;
+        cursor = it.t.x + it.w + 6;
+      }
+      const overflow = cursor - 6 - (z.x + z.w);
+      if (overflow > 0) {
+        const shift = Math.min(overflow, items[0].t.x - z.x);
+        items.forEach((it) => { it.t.x -= shift; });
+      }
+      items.forEach((it) => { it.t.x = Math.round(it.t.x); });
+    }
+  }
   /* Decide where a magnet at stage position (sx, sy) ends up. */
   function settle(tile, sx, sy, { snap = true } = {}) {
     const { w, h } = sizeOf(tile);
@@ -423,6 +456,12 @@
   }
   document.querySelectorAll("[data-page]").forEach((b) =>
     b.addEventListener("click", () => { state.page = b.dataset.page; applyPage(); save(); }));
+  function applyLines() {
+    document.body.classList.toggle("no-lines", !state.lines);
+    linesToggle.setAttribute("aria-pressed", String(state.lines));
+    linesToggle.textContent = state.lines ? "On" : "Off";
+  }
+  linesToggle.addEventListener("click", () => { state.lines = !state.lines; applyLines(); save(); });
   function applySound() {
     soundToggle.setAttribute("aria-pressed", String(state.sound));
     soundToggle.textContent = state.sound ? "On" : "Off";
@@ -540,7 +579,6 @@
   window.addEventListener("drop", (e) => e.preventDefault());
 
   /* ---------- Saving the front page as a picture ---------- */
-  const FONT = { xl: "46px Anton", l: "30px Anton", m: "20px Anton", s: "700 15px Oswald" };
   const COLOURS = { "": ["#fff", "#111"], shock: ["#d7141a", "#fff"], hi: ["#ffd400", "#111"], inv: ["#111", "#fff"] };
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -660,7 +698,8 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1);
       }
-      ctx.font = FONT[t.s];
+      const cs = getComputedStyle(els.get(t.id)); // same font as on screen
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       ctx.fillStyle = fg;
       const txt = t.t.toUpperCase();
       const m = ctx.measureText(txt);
@@ -976,7 +1015,7 @@
 
     // Wait (briefly) for the fonts so magnets are measured at their real size.
     await Promise.race([
-      Promise.all(["46px Anton", "700 15px Oswald"].map((f) => document.fonts.load(f))),
+      Promise.all(["46px Anton", "700 18px Oswald"].map((f) => document.fonts.load(f))),
       new Promise((r) => setTimeout(r, 2500)),
     ]).catch(() => {});
 
@@ -999,8 +1038,10 @@
     } else {
       renderAll();
       if ((state.v || 1) < STATE_VERSION) {
-        // Older saves: re-seat page words on the new lines, and add the photo magnet.
-        for (const t of state.tiles.filter((t) => t.f)) { const { w, h } = sizeOf(t); snapInFrame(t, w, h); place(t); }
+        // Older saves: re-seat page words on the current lines (sizes may have changed).
+        reseatPage();
+        state.tiles.forEach(place);
+        scatter(state.tiles.filter((t) => !t.f)); // fridge words grew, so spread them out again
         state.v = STATE_VERSION;
       }
       if (!photoTile()) {
@@ -1035,6 +1076,7 @@
 
     applyPage();
     applySound();
+    applyLines();
     await showPhoto();
     save();
     stage.style.transition = "opacity .3s";

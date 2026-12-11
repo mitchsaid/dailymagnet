@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Caveat:wght@600&family=Permanent+Marker&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body class="page-black">
 <div id="viewport">
@@ -26,6 +26,8 @@
         <button type="button" role="radio" data-page="white" aria-checked="false"><i class="swatch w"></i>White</button>
         <button type="button" role="radio" data-page="black" aria-checked="true"><i class="swatch b"></i>Black</button>
       </div>
+      <span class="controls-label">Lines</span>
+      <button type="button" class="toggle" id="linesToggle" aria-pressed="true">On</button>
       <span class="controls-label">Sound</span>
       <button type="button" class="toggle" id="soundToggle" aria-pressed="true">On</button>
     </div>
@@ -73,7 +75,7 @@
 <input type="file" id="photoInput" accept="image/*" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/words.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/words.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
