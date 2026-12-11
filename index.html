@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Caveat:wght@600&family=Permanent+Marker&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="page-black">
 <div id="viewport">
   <div id="stage">
     <div class="fridge"></div>
@@ -23,14 +23,14 @@
     <div class="controls" role="group" aria-label="Settings">
       <span class="controls-label">Page</span>
       <div class="seg" role="radiogroup" aria-label="Front page colour">
-        <button type="button" role="radio" data-page="white" aria-checked="true"><i class="swatch w"></i>White</button>
-        <button type="button" role="radio" data-page="black" aria-checked="false"><i class="swatch b"></i>Black</button>
+        <button type="button" role="radio" data-page="white" aria-checked="false"><i class="swatch w"></i>White</button>
+        <button type="button" role="radio" data-page="black" aria-checked="true"><i class="swatch b"></i>Black</button>
       </div>
       <span class="controls-label">Sound</span>
       <button type="button" class="toggle" id="soundToggle" aria-pressed="true">On</button>
     </div>
 
-    <div class="shopping note-paper"><div class="pin yellow"></div>bread<br>airtime R29<br>Simba chips<br>ask Thabo re: goat</div>
+    <div class="shopping note-paper"><div class="pin yellow"></div>bread<br>airtime R29<br>Simba chips</div>
 
     <div class="howto note-paper">
       <div class="pin"></div>
@@ -38,14 +38,14 @@
       <ol>
         <li>Drag words onto the front page</li>
         <li>Big words snap to the headline rows</li>
-        <li>Tap the photo pocket to add a pic</li>
-        <li>Double-tap a word to send it back</li>
-        <li>Save it or share it with your chommies</li>
+        <li>Drag the photo on, tap it to add a pic</li>
+        <li>Double-tap anything to send it back</li>
+        <li>Stuck? Hit “Make headline”</li>
       </ol>
     </div>
 
     <!-- The magnetic frame -->
-    <div class="frame" id="frame">
+    <div class="frame page-black" id="frame">
       <div class="masthead">
         <svg width="54" height="58" viewBox="0 0 54 58" aria-hidden="true">
           <path d="M6 4 h14 v26 a7 7 0 0 0 14 0 v-26 h14 v26 a21 21 0 0 1 -42 0z" fill="#fff" stroke="#111" stroke-width="3"/>
@@ -57,16 +57,12 @@
       <div class="dateline"><span id="dateText"></span><span>Mzansi's No.1 Fridge Paper</span></div>
       <div class="zone" id="zone-head"></div>
       <div class="zone" id="zone-sub"></div>
-      <button type="button" class="photo-pocket" id="photoPocket" aria-label="Add a photo">
-        <span class="photo-label">Photo<br>pocket</span>
-      </button>
-      <button type="button" class="photo-remove" id="photoRemove" aria-label="Remove photo" hidden>×</button>
-      <div class="footer-strip"><span>News you make yourself!</span><div class="barcode"></div></div>
     </div>
 
     <div class="toolbar" id="toolbar">
-      <button type="button" class="btn red" data-action="pack"><span class="ico" aria-hidden="true">⟳</span>New words</button>
-      <button type="button" class="btn yel" data-action="shuffle"><span class="ico" aria-hidden="true">✦</span>Shuffle</button>
+      <button type="button" class="btn red" data-action="headline"><span class="ico" aria-hidden="true">⚄</span>Make headline</button>
+      <button type="button" class="btn yel" data-action="pack"><span class="ico" aria-hidden="true">⟳</span>New words</button>
+      <button type="button" class="btn wht" data-action="shuffle"><span class="ico" aria-hidden="true">✦</span>Shuffle</button>
       <button type="button" class="btn wht" data-action="clear"><span class="ico" aria-hidden="true">⌫</span>Clear page</button>
       <button type="button" class="btn blk" data-action="save"><span class="ico" aria-hidden="true">⬇</span>Save page</button>
       <button type="button" class="btn wht" data-action="share"><span class="ico" aria-hidden="true">↗</span>Share link</button>

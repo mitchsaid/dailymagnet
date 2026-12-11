@@ -99,19 +99,72 @@ window.WORD_GROUPS = [
   },
 ];
 
-/* The front page shown on a first visit: [text, size, style, x, zone, row, tilt].
- * x is inside the frame; the word sits on the given row of the zone. */
-window.STARTER_PAGE = [
-  ["Haibo!", "xl", "shock", 14, "head", 0, -3],
-  ["Tokoloshe", "xl", "", 16, "head", 1, 1],
-  ["stole", "xl", "hi", 236, "head", 1, -2],
-  ["Gogo's", "xl", "", 22, "head", 2, -1],
-  ["taxi!", "xl", "", 186, "head", 2, 2],
-  ["village", "s", "", 204, "sub", 0, -2],
-  ["in", "s", "", 268, "sub", 0, 1],
-  ["shock", "s", "shock", 292, "sub", 0, -1],
-  ["as", "s", "", 204, "sub", 1, 2],
-  ["sangoma", "s", "inv", 232, "sub", 1, -1],
-  ["blames", "s", "", 310, "sub", 1, 1],
-  ["goat", "s", "hi", 204, "sub", 2, -2],
-];
+/* The front page shown on a first visit: headline rows and a sub-headline, as [word, style]. */
+window.STARTER_PAGE = {
+  head: [
+    [["Haibo!", "shock"]],
+    [["Tokoloshe", ""], ["stole", "hi"]],
+    [["Gogo's", ""], ["taxi!", ""]],
+  ],
+  sub: [["village", ""], ["in", ""], ["shock", "shock"], ["as", ""], ["sangoma", "inv"], ["blames", ""], ["goat", "hi"]],
+};
+
+/* Word lists for the "Make headline" button. */
+window.HEADLINE_BITS = {
+  interj: ["Haibo!", "Yoh!", "Eish!", "Hayi!", "Aowa!", "Jislaaik!", "Sies!", "Halala!", "Hawu!", "Shuu!", "Ag no!", "Hau!"],
+  flavour: ["Exclusive", "Shock", "Horror", "Drama", "Scandal", "Miracle", "Bombshell", "Breaking"],
+  person: ["gogo", "mkhulu", "mamazala", "sangoma", "pastor", "prophet", "mayor", "councillor", "neighbour",
+           "husband", "wife", "makhwapheni", "boyfriend", "girlfriend", "baby", "driver", "tsotsi", "teacher",
+           "landlord", "ex", "bride", "groom", "inyanga", "uncle", "aunty", "cousin", "bestie", "tenant"],
+  creature: ["tokoloshe", "zombie", "ghost", "witch", "snake", "goat", "chicken", "baboon", "cow", "donkey",
+             "dog", "monkey", "crocodile", "hippo", "rat", "mermaid", "owl", "pig", "alien"],
+  thing: ["taxi", "minibus", "bakkie", "shack", "toilet", "muthi", "cake", "ring", "lobola", "money", "wedding",
+          "umbrella", "cellphone", "airtime", "fridge", "pants", "vetkoek", "kota", "blanket", "wig", "stokvel",
+          "doek", "braai", "coffin"],
+  place: ["Soweto", "Tembisa", "Umlazi", "Khayelitsha", "Mamelodi", "Joburg", "Durban", "Bloem", "Limpopo",
+          "Gqeberha", "Polokwane", "Mthatha", "Diepsloot", "kasi", "village"],
+  pastT: ["stole", "ate", "bewitched", "married", "attacked", "kidnapped", "chased", "bit", "slapped", "buried",
+          "cursed", "dumped", "sued", "haunted", "robbed", "kissed", "swallowed", "sold", "hid"],
+  passive: ["kidnapped", "bewitched", "attacked", "chased", "slapped", "cursed", "dumped", "haunted", "robbed",
+            "kissed", "swallowed", "arrested", "married", "sued"],
+  presT: ["steals", "eats", "marries", "blames", "sues", "chases", "haunts", "kisses", "bewitches", "robs"],
+  intrans: ["vanished!", "flew!", "danced!", "cried!", "sang!", "exploded!", "spoke!", "fainted!", "prayed!"],
+  adj: ["naked", "flying", "angry", "crying", "giant", "tiny", "hungry", "jealous", "possessed", "haunted",
+        "magic", "lucky", "rich", "broke", "holy", "evil", "talking", "dancing", "invisible", "two-headed"],
+};
+
+/* Templates: "/" starts a new headline row. A {list} is filled from HEADLINE_BITS.
+ * A leading ^ prints the word on red, * on yellow, # on black. */
+window.HEADLINE_TEMPLATES = {
+  head: [
+    "^{interj} / {creature} *{pastT} / {person}'s {thing}!",
+    "My {person} / is a *{creature}!",
+    "^{interj} / {person} *marries / {creature}!",
+    "{adj} {creature} / *{pastT} my / {person}!",
+    "^{flavour}: / {person} *{passive} / by {creature}!",
+    "{creature} *{pastT} / my {thing}!",
+    "^{interj} / {person}'s / {thing} *{intrans}",
+    "{person}'s / {adj} *{thing}!",
+    "*{creature} {presT} / {person}'s / {thing}!",
+    "^{flavour}! / {person} / was a *{creature}!",
+    "{person} / *{pastT} / {creature}!",
+    "^{interj} / {creature} in / my *{thing}!",
+    "{adj} {person} / *{pastT} / {creature}!",
+    "^{interj} / {creature} *{presT} / {person}!",
+  ],
+  sub: [
+    "{place} in ^shock as {person} blames #{creature}",
+    "cops baffled in {place}",
+    "ancestors not happy, says #{person}",
+    "{person} demands {thing} back",
+    "'I saw it with my own eyes' says #{person}",
+    "neighbours in ^shock in {place}",
+    "{person} speaks out: '{interj}'",
+    "village calls in #{person}",
+    "{creature} still on the loose in {place}",
+    "family says it's true love",
+    "church in uproar after {thing} vanishes",
+    "{place} residents demand answers",
+    "'It was the ^muthi' claims {person}",
+  ],
+};

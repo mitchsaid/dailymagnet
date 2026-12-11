@@ -23,21 +23,22 @@
   const BORDER = 10;
   const INNER = { w: 420, h: 620 };
   const FRAME_ZONES = {
-    head: { x: 12, y: 140, w: 396, h: 296, rules: [228, 320, 412] },
-    sub: { x: 200, y: 448, w: 208, h: 118, rules: [486, 524, 562] },
+    head: { x: 12, y: 140, w: 396, h: 306, rules: [232, 332, 432] },
+    sub: { x: 12, y: 456, w: 396, h: 150, rules: [506, 552, 598] },
   };
-  const PHOTO = { x: 14, y: 442, w: 172, h: 124 };
+  const PHOTO = { w: 174, h: 126 }; // picture area inside the photo magnet's 3px border
   const STORE_KEY = "dailymagnet:v1";
+  const STATE_VERSION = 2;
 
   /* ---------- Elements ---------- */
   const $ = (s) => document.querySelector(s);
   const viewport = $("#viewport"), stage = $("#stage"), frame = $("#frame");
   const toolbar = $("#toolbar"), toast = $("#toast");
-  const pocket = $("#photoPocket"), photoRemove = $("#photoRemove"), photoInput = $("#photoInput");
+  const photoInput = $("#photoInput");
   const soundToggle = $("#soundToggle");
 
   /* ---------- State ---------- */
-  let state = { page: "white", sound: true, day: "", layout: "", tiles: [], photo: null, nextId: 1 };
+  let state = { v: STATE_VERSION, page: "black", sound: true, day: "", layout: "", tiles: [], photo: null, nextId: 1 };
   let layoutKey = "land";
   let L = LAYOUTS.land;
   let scale = 1;
@@ -98,15 +99,24 @@
     }
     return out;
   }
-  function newTile(t, s, c) {
-    return { id: state.nextId++, t, s, c, x: 0, y: 0, r: 0, f: false };
+  function newTile(t, s, c, extra = {}) {
+    return { id: state.nextId++, t, s, c, x: 0, y: 0, r: 0, f: false, ...extra };
   }
+  const isPhoto = (t) => t.kind === "photo";
+  const isWord = (t) => t.kind !== "photo";
+  const photoTile = () => state.tiles.find(isPhoto);
 
   /* ---------- Rendering ---------- */
   function createEl(tile) {
     const el = document.createElement("div");
-    el.className = `tile s-${tile.s} ${tile.c}`.trim();
-    el.textContent = tile.t;
+    if (isPhoto(tile)) {
+      el.className = "tile photo-tile";
+      el.innerHTML = '<span class="photo-label">Photo<br><small>tap to add a pic</small></span>' +
+        '<button type="button" class="photo-off" aria-label="Take the photo off the page">×</button>';
+    } else {
+      el.className = `tile s-${tile.s} ${tile.c}`.trim();
+      el.textContent = tile.t;
+    }
     el.tabIndex = 0;
     el.setAttribute("role", "button");
     el.dataset.id = tile.id;
@@ -124,10 +134,17 @@
     el.style.setProperty("--x", p.x + "px");
     el.style.setProperty("--y", p.y + "px");
     el.style.setProperty("--r", tile.r + "deg");
-    el.setAttribute("aria-label", `${tile.t}, ${tile.f ? "on the front page" : "on the fridge"}`);
+    const name = isPhoto(tile) ? "Photo" : tile.t;
+    el.setAttribute("aria-label", `${name}, ${tile.f ? "on the front page" : "on the fridge"}`);
+    el.classList.toggle("on-page", tile.f);
   }
   function restack() {
-    state.tiles.forEach((t, i) => { els.get(t.id).style.zIndex = 10 + i; });
+    // The photo always sits underneath the words, so they can overlap it like captions.
+    state.tiles.forEach((t, i) => { els.get(t.id).style.zIndex = isPhoto(t) ? 9 : 10 + i; });
+  }
+  function setSize(tile, size) {
+    tile.s = size;
+    els.get(tile.id).className = `tile s-${size} ${tile.c}`.trim();
   }
   function renderAll() {
     for (const el of els.values()) el.remove();
@@ -199,7 +216,7 @@
   /* Find a spot on a row near x where the magnet doesn't sit on its neighbours. */
   function freeSpotInRow(tile, w, h, z, line, wantX) {
     const row = state.tiles
-      .filter((o) => o.f && o !== tile)
+      .filter((o) => o.f && o !== tile && isWord(o))
       .map((o) => ({ o, ...sizeOf(o) }))
       .filter(({ o, h: oh }) => Math.abs(o.y + oh - line + 1) < 4);
     const lo = z.x, hi = z.x + z.w - w;
@@ -212,7 +229,7 @@
     return free.reduce((a, b) => (Math.abs(b - wantX) < Math.abs(a - wantX) ? b : a));
   }
   function snapInFrame(tile, w, h) {
-    const zName = zoneAt(tile.x + w / 2, tile.y + h / 2, tile.s);
+    const zName = isPhoto(tile) ? null : zoneAt(tile.x + w / 2, tile.y + h / 2, tile.s);
     if (zName) {
       const z = FRAME_ZONES[zName];
       const bottom = tile.y + h;
@@ -262,7 +279,7 @@
   let drag = null;
   stage.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(".tile");
-    if (!el || e.button > 0) return;
+    if (!el || e.button > 0 || e.target.closest(".photo-off")) return;
     e.preventDefault();
     unlockAudio();
     const tile = state.tiles.find((t) => t.id === +el.dataset.id);
@@ -306,7 +323,10 @@
     const { tile, el, moved, x, y } = drag;
     drag = null;
     el.classList.remove("dragging");
-    if (!moved) return;
+    if (!moved) {
+      if (isPhoto(tile)) photoInput.click(); // a tap on the photo picks a picture
+      return;
+    }
     settle(tile, x, y);
     clack();
     save();
@@ -326,6 +346,11 @@
     if (!el) return;
     sendBack(state.tiles.find((t) => t.id === +el.dataset.id));
   });
+  stage.addEventListener("click", (e) => {
+    if (!e.target.closest(".photo-off")) return;
+    sendBack(photoTile());
+    clack();
+  });
 
   // Keyboard: arrows move, Enter snaps into place, Delete sends back.
   stage.addEventListener("keydown", (e) => {
@@ -339,6 +364,9 @@
       e.preventDefault();
       settle(tile, p.x + d[0], p.y + d[1], { snap: false });
       save();
+    } else if ((e.key === "Enter" || e.key === " ") && isPhoto(tile)) {
+      e.preventDefault();
+      photoInput.click();
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       settle(tile, p.x, p.y);
@@ -389,6 +417,7 @@
   /* ---------- Page colour & sound toggles ---------- */
   function applyPage() {
     frame.classList.toggle("page-black", state.page === "black");
+    document.body.classList.toggle("page-black", state.page === "black");
     document.querySelectorAll("[data-page]").forEach((b) =>
       b.setAttribute("aria-checked", String(b.dataset.page === state.page)));
   }
@@ -449,25 +478,21 @@
     return out;
   }
   async function showPhoto() {
-    if (!state.photo) {
-      photoCanvas = null;
-      pocket.classList.remove("has-photo");
-      pocket.style.backgroundImage = "";
-      pocket.setAttribute("aria-label", "Add a photo");
-      photoRemove.hidden = true;
-      return;
+    const el = els.get(photoTile().id);
+    if (state.photo) {
+      try {
+        const img = await loadImage(state.photo);
+        photoCanvas = halftone(img);
+        el.style.backgroundImage = `url(${photoCanvas.toDataURL()})`;
+        el.classList.add("has-photo");
+        return;
+      } catch {
+        state.photo = null;
+      }
     }
-    try {
-      const img = await loadImage(state.photo);
-      photoCanvas = halftone(img);
-      pocket.style.backgroundImage = `url(${photoCanvas.toDataURL()})`;
-      pocket.classList.add("has-photo");
-      pocket.setAttribute("aria-label", "Change the photo");
-      photoRemove.hidden = false;
-    } catch {
-      state.photo = null;
-      showPhoto();
-    }
+    photoCanvas = null;
+    el.style.backgroundImage = "";
+    el.classList.remove("has-photo");
   }
   async function setPhotoFromFile(file) {
     if (!file || !file.type.startsWith("image/")) { say("That's not a picture, my friend"); return; }
@@ -488,17 +513,26 @@
       URL.revokeObjectURL(url);
     }
   }
-  pocket.addEventListener("click", () => { unlockAudio(); photoInput.click(); });
   photoInput.addEventListener("change", () => {
     setPhotoFromFile(photoInput.files[0]);
     photoInput.value = "";
   });
-  photoRemove.addEventListener("click", () => { state.photo = null; showPhoto(); save(); });
-  pocket.addEventListener("dragover", (e) => { e.preventDefault(); pocket.classList.add("drag-over"); });
-  pocket.addEventListener("dragleave", () => pocket.classList.remove("drag-over"));
-  pocket.addEventListener("drop", (e) => {
+  // Drop a picture file onto the photo magnet.
+  stage.addEventListener("dragover", (e) => {
+    const el = e.target.closest(".photo-tile");
+    if (!el) return;
     e.preventDefault();
-    pocket.classList.remove("drag-over");
+    el.classList.add("drag-over");
+  });
+  stage.addEventListener("dragleave", (e) => {
+    const el = e.target.closest(".photo-tile");
+    if (el) el.classList.remove("drag-over");
+  });
+  stage.addEventListener("drop", (e) => {
+    const el = e.target.closest(".photo-tile");
+    if (!el) return;
+    e.preventDefault();
+    el.classList.remove("drag-over");
     setPhotoFromFile(e.dataTransfer.files[0]);
   });
   // Dropping a file anywhere else on the page shouldn't navigate away from it.
@@ -576,30 +610,40 @@
     ctx.textAlign = "right";
     ctx.fillText("MZANSI'S NO.1 FRIDGE PAPER", INNER.w - 14, 121);
 
-    // photo
-    if (photoCanvas) {
-      ctx.drawImage(photoCanvas, PHOTO.x, PHOTO.y, PHOTO.w, PHOTO.h);
-      ctx.strokeStyle = "#999"; ctx.lineWidth = 2;
-      ctx.strokeRect(PHOTO.x + 1, PHOTO.y + 1, PHOTO.w - 2, PHOTO.h - 2);
+    // photo (under the words)
+    const ph = photoTile();
+    if (ph && ph.f) {
+      const { w, h } = sizeOf(ph);
+      ctx.save();
+      ctx.translate(ph.x + w / 2, ph.y + h / 2);
+      ctx.rotate((ph.r * Math.PI) / 180);
+      ctx.shadowColor = "rgba(0,0,0,.25)";
+      ctx.shadowBlur = 10 * S;
+      ctx.shadowOffsetY = 5 * S;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.shadowColor = "transparent";
+      const b = (w - PHOTO.w) / 2;
+      if (photoCanvas) {
+        ctx.drawImage(photoCanvas, -w / 2 + b, -h / 2 + b, PHOTO.w, PHOTO.h);
+      } else {
+        ctx.fillStyle = "#b9b9b9";
+        ctx.fillRect(-w / 2 + b, -h / 2 + b, PHOTO.w, PHOTO.h);
+        ctx.fillStyle = "#8a8a8a";
+        for (let y = 3; y < PHOTO.h; y += 6) for (let x = 3; x < PHOTO.w; x += 6) {
+          ctx.beginPath(); ctx.arc(-w / 2 + b + x, -h / 2 + b + y, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
     }
-
-    // footer
-    ctx.fillStyle = black ? "#d7141a" : "#111";
-    ctx.fillRect(0, INNER.h - 40, INNER.w, 40);
-    ctx.fillStyle = black ? "#fff" : "#ffd400";
-    ctx.font = "700 13px Oswald";
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "1.5px";
-    ctx.textAlign = "left";
-    ctx.fillText("NEWS YOU MAKE YOURSELF!", 14, INNER.h - 15);
-    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-    ctx.fillStyle = "#fff";
-    for (let x = 0; x < 70; x += 7) { ctx.fillRect(336 + x, 588, 2, 24); ctx.fillRect(336 + x + 3, 588, 1, 24); }
 
     // magnets
     ctx.textAlign = "center";
-    for (const t of state.tiles.filter((t) => t.f)) {
+    for (const t of state.tiles.filter((t) => t.f && isWord(t))) {
       const { w, h } = sizeOf(t);
-      const [bg, fg] = COLOURS[t.c] || COLOURS[""];
+      // on a black page the white and black magnets swap, as on screen
+      const col = black && (t.c === "" || t.c === "inv") ? (t.c === "" ? "inv" : "") : t.c;
+      const [bg, fg] = COLOURS[col] || COLOURS[""];
       ctx.save();
       ctx.translate(t.x + w / 2, t.y + h / 2);
       ctx.rotate((t.r * Math.PI) / 180);
@@ -611,7 +655,7 @@
       ctx.fillStyle = bg;
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.shadowColor = "transparent";
-      if (t.c === "inv") {
+      if (col === "inv") {
         ctx.strokeStyle = "rgba(255,255,255,.22)";
         ctx.lineWidth = 1;
         ctx.strokeRect(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1);
@@ -629,7 +673,7 @@
   function headlineText() {
     // Read the front page top-to-bottom, left-to-right, roughly by row.
     return state.tiles
-      .filter((t) => t.f)
+      .filter((t) => t.f && isWord(t))
       .map((t) => ({ t, ...sizeOf(t) }))
       .sort((a, b) => {
         const ra = Math.round((a.t.y + a.h) / 40), rb = Math.round((b.t.y + b.h) / 40);
@@ -641,7 +685,7 @@
       .replace(/-/g, "");
   }
   async function savePicture() {
-    if (!state.tiles.some((t) => t.f)) { say("Your front page is empty! Add some words first."); return; }
+    if (!state.tiles.some((t) => t.f && isWord(t))) { say("Your front page is empty! Add some words first."); return; }
     await document.fonts.ready;
     const canvas = renderFrame(2);
     canvas.toBlob(async (blob) => {
@@ -665,12 +709,12 @@
   const b64url = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const unb64url = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
   function shareUrl() {
-    const words = state.tiles.filter((t) => t.f).map((t) => [t.t, t.s, t.c, t.x, t.y, t.r]);
+    const words = state.tiles.filter((t) => t.f && isWord(t)).map((t) => [t.t, t.s, t.c, t.x, t.y, t.r]);
     const payload = b64url(JSON.stringify({ v: 1, pg: state.page, w: words }));
     return location.href.split("#")[0] + "#p=" + payload;
   }
   async function share() {
-    if (!state.tiles.some((t) => t.f)) { say("Your front page is empty! Add some words first."); return; }
+    if (!state.tiles.some((t) => t.f && isWord(t))) { say("Your front page is empty! Add some words first."); return; }
     const url = shareUrl();
     const text = headlineText();
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
@@ -691,7 +735,7 @@
       if (!Array.isArray(data.w)) return null;
       const sizes = ["xl", "l", "m", "s"], styles = ["", "shock", "hi", "inv"];
       return {
-        page: data.pg === "black" ? "black" : "white",
+        page: data.pg === "white" ? "white" : "black",
         words: data.w
           .filter((w) => Array.isArray(w) && typeof w[0] === "string" && sizes.includes(w[1]) && styles.includes(w[2]))
           .slice(0, 80)
@@ -708,15 +752,16 @@
     if (!btn) return;
     unlockAudio();
     const action = btn.dataset.action;
-    if (action === "pack") {
+    if (action === "headline") {
+      makeHeadline();
+    } else if (action === "pack") {
       replaceLooseWith(buildPack((Math.random() * 2 ** 32) >>> 0));
       say("Fresh words, hot off the press!");
     } else if (action === "shuffle") {
       scatter(state.tiles.filter((t) => !t.f), { animate: true });
     } else if (action === "clear") {
-      const onPage = state.tiles.filter((t) => t.f);
-      if (!onPage.length) { say("The page is already empty"); return; }
-      scatter(onPage, { animate: true });
+      if (!state.tiles.some((t) => t.f)) { say("The page is already empty"); return; }
+      clearPage();
     } else if (action === "save") {
       savePicture();
       return;
@@ -727,9 +772,19 @@
     clack();
     save();
   });
+  function removeTiles(tiles) {
+    const gone = new Set(tiles.map((t) => t.id));
+    for (const id of gone) { els.get(id).remove(); els.delete(id); }
+    state.tiles = state.tiles.filter((t) => !gone.has(t.id));
+  }
+  /* Words on the page go back to the fridge; words the headline maker brought just disappear. */
+  function clearPage({ keepPhoto = false } = {}) {
+    removeTiles(state.tiles.filter((t) => t.f && t.auto));
+    const back = state.tiles.filter((t) => t.f && !(keepPhoto && isPhoto(t)));
+    scatter(back, { animate: true });
+  }
   function replaceLooseWith(words, { animate = true } = {}) {
-    for (const t of state.tiles.filter((t) => !t.f)) { els.get(t.id).remove(); els.delete(t.id); }
-    state.tiles = state.tiles.filter((t) => t.f);
+    removeTiles(state.tiles.filter((t) => !t.f && isWord(t)));
     const fresh = words.map((w) => newTile(w.t, w.s, w.c));
     state.tiles.push(...fresh);
     fresh.forEach(createEl);
@@ -738,6 +793,112 @@
     if (animate) fresh.forEach((t) => { t.x = L.w / 2; t.y = -80; place(t); });
     void stage.offsetWidth;
     scatter(fresh, { animate });
+  }
+
+  /* ---------- Headline maker ---------- */
+  const pick = (arr, used) => {
+    const pool = arr.filter((w) => !used.has(w));
+    const w = (pool.length ? pool : arr)[Math.floor(Math.random() * (pool.length || arr.length))];
+    used.add(w);
+    return w;
+  };
+  /* Fill a template like "^{interj} / {creature} *{pastT}" into rows of [word, style]. */
+  function fillTemplate(tpl, used) {
+    const B = window.HEADLINE_BITS;
+    return tpl.split("/").map((row) =>
+      row.trim().split(/\s+/).map((tok) => {
+        const style = { "^": "shock", "*": "hi", "#": "inv" }[tok[0]] || "";
+        if (style) tok = tok.slice(1);
+        const word = tok.replace(/\{(\w+)\}/g, (m, k) => pick(B[k], used));
+        return [word, style];
+      }));
+  }
+  /* If the photo is on the page and a magnet at x would sit on it, move x past the photo. */
+  function pastPhoto(x, y, w, h) {
+    const ph = photoTile();
+    if (!ph || !ph.f) return x;
+    const p = sizeOf(ph);
+    const overlaps = x < ph.x + p.w + 4 && x + w > ph.x - 4 && y < ph.y + p.h + 4 && y + h > ph.y - 4;
+    return overlaps ? ph.x + p.w + 10 : x;
+  }
+  /* Lay out rows of new magnets on a frame zone, shrinking a row until it fits. */
+  function layOut(rows, zoneName, sizes) {
+    const z = FRAME_ZONES[zoneName];
+    const gap = 8;
+    const created = [];
+    let rowIdx = 0;
+    for (const row of rows) {
+      if (rowIdx >= z.rules.length) break;
+      const tiles = row.map(([t, c]) => newTile(t, sizes[0], c, { auto: true, f: true }));
+      state.tiles.push(...tiles);
+      tiles.forEach(createEl);
+      const width = () => tiles.reduce((s, t) => s + sizeOf(t).w, 0) + gap * (tiles.length - 1);
+      for (const size of sizes.slice(1)) {
+        if (width() <= z.w - 4) break;
+        tiles.forEach((t) => setSize(t, size));
+      }
+      let x = z.x + 2 + Math.random() * 10;
+      for (const t of tiles) {
+        const { w, h } = sizeOf(t);
+        t.y = z.rules[rowIdx] - h - 1;
+        const nx = pastPhoto(x, t.y, w, h);
+        if (nx + w <= z.x + z.w) x = nx; // only dodge the photo if the word still fits
+        t.x = Math.round(x);
+        t.r = +(Math.random() * 4 - 2).toFixed(1);
+        x += w + gap;
+      }
+      created.push(...tiles);
+      rowIdx++;
+    }
+    return created;
+  }
+  /* Sub-headline words flow across the small lines, wrapping as needed. */
+  function flowSub(words) {
+    const z = FRAME_ZONES.sub;
+    const tiles = words.map(([t, c]) => newTile(t, "s", c, { auto: true, f: true }));
+    state.tiles.push(...tiles);
+    tiles.forEach(createEl);
+    let row = 0, x = z.x + 2;
+    for (const t of tiles) {
+      const { w, h } = sizeOf(t);
+      for (let guard = 0; guard < 6 && row < z.rules.length; guard++) {
+        x = pastPhoto(x, z.rules[row] - h - 1, w, h);
+        if (x + w <= z.x + z.w) break;
+        row++; x = z.x + 2;
+      }
+      if (row >= z.rules.length) { removeTiles([t]); continue; }
+      t.x = Math.round(x);
+      t.y = z.rules[row] - h - 1;
+      t.r = +(Math.random() * 4 - 2).toFixed(1);
+      x += w + 6;
+    }
+    return tiles.filter((t) => els.has(t.id));
+  }
+  function composePage(head, sub, { otherSubs = [] } = {}) {
+    const created = layOut(head, "head", ["xl", "l", "m"]);
+    // If a sub-headline doesn't fit in full (say, next to the photo), try another rather than cut it off.
+    for (const words of [sub, ...otherSubs]) {
+      const subTiles = flowSub(words);
+      if (subTiles.length === words.length) { created.push(...subTiles); break; }
+      removeTiles(subTiles);
+    }
+    restack();
+    return created;
+  }
+  function makeHeadline() {
+    clearPage({ keepPhoto: true });
+    const used = new Set();
+    const T = window.HEADLINE_TEMPLATES;
+    const head = fillTemplate(T.head[Math.floor(Math.random() * T.head.length)], used);
+    const subs = T.sub.slice().sort(() => Math.random() - 0.5).slice(0, 6).map((tpl) => fillTemplate(tpl, used).flat());
+    const created = composePage(head, subs[0], { otherSubs: subs.slice(1) });
+    // drop them in from above the frame
+    const final = created.map((t) => ({ t, x: t.x, y: t.y }));
+    created.forEach((t) => { t.y = t.y - 260 - Math.random() * 120; place(t); });
+    void stage.offsetWidth;
+    final.forEach(({ t, x, y }) => { t.x = x; t.y = y; });
+    fly(created);
+    created.forEach(place);
   }
 
   /* ---------- Persistence ---------- */
@@ -826,23 +987,29 @@
     if (!hadSave) {
       // First visit: today's words plus a starter front page (unless a shared page is coming).
       state.day = today;
-      state.tiles = [];
-      const starter = (shared ? [] : window.STARTER_PAGE).map(([t, s, c, x, zone, row, r]) => {
-        const tile = newTile(t, s, c);
-        Object.assign(tile, { f: true, x, r, _zone: zone, _row: row });
-        return tile;
-      });
+      state.tiles = [newTile("photo", "photo", "", { kind: "photo" })];
       const loose = buildPack(hashStr(today)).map((w) => newTile(w.t, w.s, w.c));
-      state.tiles.push(...starter, ...loose);
+      state.tiles.push(...loose);
       renderAll();
-      for (const t of starter) {
-        t.y = FRAME_ZONES[t._zone].rules[t._row] - sizeOf(t).h - 1;
-        delete t._zone; delete t._row;
-        place(t);
+      if (!shared) {
+        const st = window.STARTER_PAGE;
+        composePage(st.head, st.sub).forEach((t) => { delete t.auto; place(t); });
       }
-      scatter(loose);
+      scatter(state.tiles.filter((t) => !t.f));
     } else {
       renderAll();
+      if ((state.v || 1) < STATE_VERSION) {
+        // Older saves: re-seat page words on the new lines, and add the photo magnet.
+        for (const t of state.tiles.filter((t) => t.f)) { const { w, h } = sizeOf(t); snapInFrame(t, w, h); place(t); }
+        state.v = STATE_VERSION;
+      }
+      if (!photoTile()) {
+        const ph = newTile("photo", "photo", "", { kind: "photo" });
+        state.tiles.unshift(ph);
+        createEl(ph);
+        scatter([ph]);
+        restack();
+      }
       if (state.day !== today) {
         state.day = today;
         replaceLooseWith(buildPack(hashStr(today)), { animate: false });
@@ -853,7 +1020,8 @@
 
     if (shared) {
       // Someone sent a front page: show theirs, and put the current page's words back on the fridge.
-      const mine = state.tiles.filter((t) => t.f);
+      removeTiles(state.tiles.filter((t) => t.f && t.auto));
+      const mine = state.tiles.filter((t) => t.f && isWord(t));
       state.page = shared.page;
       const theirs = shared.words.map((w) => Object.assign(newTile(w.t, w.s, w.c), { f: true, x: w.x, y: w.y, r: w.r }));
       state.tiles.push(...theirs);
