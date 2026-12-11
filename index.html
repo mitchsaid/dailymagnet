@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Magnet</title>
+<meta name="description" content="Make your own tabloid front page with word magnets on the fridge.">
+<meta name="theme-color" content="#d7141a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 58'%3E%3Cpath d='M6 4h14v26a7 7 0 0 0 14 0V4h14v26a21 21 0 0 1-42 0z' fill='%23d7141a' stroke='%23111' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;700&family=Caveat:wght@600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div class="fridge"></div>
+    <div class="handle"></div>
+    <div class="brand-badge">KOELKAS 3000</div>
+
+    <!-- Fridge control panel -->
+    <div class="controls" role="group" aria-label="Settings">
+      <span class="controls-label">Page</span>
+      <div class="seg" role="radiogroup" aria-label="Front page colour">
+        <button type="button" role="radio" data-page="white" aria-checked="true"><i class="swatch w"></i>White</button>
+        <button type="button" role="radio" data-page="black" aria-checked="false"><i class="swatch b"></i>Black</button>
+      </div>
+      <span class="controls-label">Sound</span>
+      <button type="button" class="toggle" id="soundToggle" aria-pressed="true">On</button>
+    </div>
+
+    <div class="shopping note-paper"><div class="pin yellow"></div>bread<br>airtime R29<br>Simba chips<br>ask Thabo re: goat</div>
+
+    <div class="howto note-paper">
+      <div class="pin"></div>
+      <h2>How to make the news</h2>
+      <ol>
+        <li>Drag words onto the front page</li>
+        <li>Big words snap to the headline rows</li>
+        <li>Tap the photo pocket to add a pic</li>
+        <li>Double-tap a word to send it back</li>
+        <li>Save it or share it with your chommies</li>
+      </ol>
+    </div>
+
+    <!-- The magnetic frame -->
+    <div class="frame" id="frame">
+      <div class="masthead">
+        <svg width="54" height="58" viewBox="0 0 54 58" aria-hidden="true">
+          <path d="M6 4 h14 v26 a7 7 0 0 0 14 0 v-26 h14 v26 a21 21 0 0 1 -42 0z" fill="#fff" stroke="#111" stroke-width="3"/>
+          <rect x="6" y="4" width="14" height="10" fill="#c9cdd1" stroke="#111" stroke-width="3"/>
+          <rect x="34" y="4" width="14" height="10" fill="#c9cdd1" stroke="#111" stroke-width="3"/>
+        </svg>
+        <h1 class="name">Daily Magnet</h1>
+      </div>
+      <div class="dateline"><span id="dateText"></span><span>Mzansi's No.1 Fridge Paper</span></div>
+      <div class="zone" id="zone-head"></div>
+      <div class="zone" id="zone-sub"></div>
+      <button type="button" class="photo-pocket" id="photoPocket" aria-label="Add a photo">
+        <span class="photo-label">Photo<br>pocket</span>
+      </button>
+      <button type="button" class="photo-remove" id="photoRemove" aria-label="Remove photo" hidden>×</button>
+      <div class="footer-strip"><span>News you make yourself!</span><div class="barcode"></div></div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <button type="button" class="btn red" data-action="pack"><span class="ico" aria-hidden="true">⟳</span>New words</button>
+      <button type="button" class="btn yel" data-action="shuffle"><span class="ico" aria-hidden="true">✦</span>Shuffle</button>
+      <button type="button" class="btn wht" data-action="clear"><span class="ico" aria-hidden="true">⌫</span>Clear page</button>
+      <button type="button" class="btn blk" data-action="save"><span class="ico" aria-hidden="true">⬇</span>Save page</button>
+      <button type="button" class="btn wht" data-action="share"><span class="ico" aria-hidden="true">↗</span>Share link</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="photoInput" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/words.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
